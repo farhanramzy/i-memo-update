@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>i-Memo TechConnect</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800;1,9..40,400&family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700;9..144,800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #faf9f7; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    select { appearance: auto; }
+    ::placeholder { color: #94a3b8; }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+  <script type="text/babel">
+    const { useState } = React;
+
+    const COLORS = {
+      bg: "#faf9f7", sidebar: "#0f172a", sidebarHover: "#1e293b", sidebarActive: "#334155",
+      accent: "#f59e0b", accentLight: "#fef3c7", teal: "#0d9488", tealLight: "#ccfbf1",
+      text: "#1e293b", textMuted: "#64748b", textLight: "#94a3b8", white: "#ffffff",
+      border: "#e2e8f0", red: "#ef4444", redLight: "#fef2f2", green: "#10b981",
+      greenLight: "#ecfdf5", blue: "#3b82f6", blueLight: "#eff6ff",
+    };
+
+    const CATEGORIES = ["Finance","Operations","IT","HR","Legal","Marketing","Procurement","General"];
+    const BUSINESS_UNITS = ["Starindo Kencana Sejahtera","Star Capital Group","Star Energy","Star Telecom"];
+
+    const REQUEST_TYPES = [
+      { id:"general", title:"General Request", desc:"Standard internal memo for approvals, notifications, or general communication", icon:"📋", color:COLORS.blue, bgColor:COLORS.blueLight },
+      { id:"payment", title:"Payment Request", desc:"Request for payment processing, budget allocation, or financial approvals", icon:"💰", color:COLORS.green, bgColor:COLORS.greenLight },
+      { id:"announcement", title:"IM Announcement", desc:"Company-wide or department announcements and official communications", icon:"📢", color:COLORS.accent, bgColor:COLORS.accentLight },
+    ];
+
+    const NAV_ITEMS = [
+      { id:"homepage", label:"Homepage", icon:"⌂" }, { id:"create", label:"Create New", icon:"+" },
+      { id:"requests", label:"My Request", icon:"📄" }, { id:"approval", label:"My Approval", icon:"✓" },
+      { id:"cc", label:"My CC", icon:"📩" }, { id:"approval-pv", label:"My Approval PV", icon:"☑" },
+      { id:"faq", label:"FAQ", icon:"?" }, { id:"contact", label:"Contact Us", icon:"☏" },
+    ];
+
+    const RECENT_MEMOS = [
+      { id:"IM-SKSS-25122592", subject:"CFO AI Command Center Project Approval", category:"Finance", date:"2025-12-10", status:"Fully Approved" },
+      { id:"IM-SKSS-25122601", subject:"Q1 2026 Budget Reallocation", category:"Finance", date:"2025-12-15", status:"Pending" },
+      { id:"IM-SKSS-25122618", subject:"New Employee Onboarding Policy", category:"HR", date:"2025-12-20", status:"In Review" },
+      { id:"IM-SKSS-26010203", subject:"Office Renovation Phase 2", category:"Operations", date:"2026-01-02", status:"Draft" },
+    ];
+
+    function StatusBadge({ status }) {
+      const map = {
+        "Fully Approved":{ bg:"#ecfdf5", color:"#059669", border:"#a7f3d0" },
+        "Pending":{ bg:"#fef3c7", color:"#d97706", border:"#fde68a" },
+        "In Review":{ bg:"#eff6ff", color:"#2563eb", border:"#bfdbfe" },
+        "Draft":{ bg:"#f1f5f9", color:"#64748b", border:"#cbd5e1" },
+      };
+      const s = map[status] || map["Draft"];
+      return <span style={{ padding:"4px 12px", borderRadius:20, fontSize:12, fontWeight:600, background:s.bg, color:s.color, border:`1px solid ${s.border}`, whiteSpace:"nowrap" }}>{status}</span>;
+    }
+
+    function Sidebar({ activePage, onNavigate, collapsed, onToggle }) {
+      return (
+        <div style={{ width:collapsed?64:240, minHeight:"100vh", background:COLORS.sidebar, display:"flex", flexDirection:"column", transition:"width 0.3s cubic-bezier(0.4,0,0.2,1)", position:"fixed", left:0, top:0, bottom:0, zIndex:100, overflow:"hidden" }}>
+          <div style={{ padding:collapsed?"20px 12px":"20px 24px", display:"flex", alignItems:"center", gap:12, borderBottom:"1px solid rgba(255,255,255,0.06)", minHeight:68 }}>
+            <div style={{ width:36, height:36, borderRadius:10, background:`linear-gradient(135deg, ${COLORS.accent}, #ea580c)`, display:"flex", alignItems:"center", justifyContent:"center", fontWeight:800, color:"white", fontSize:16, flexShrink:0 }}>iM</div>
+            {!collapsed && <div style={{ overflow:"hidden" }}>
+              <div style={{ color:"white", fontWeight:700, fontSize:16, fontFamily:"'Fraunces', serif" }}>i-Memo</div>
+              <div style={{ color:COLORS.textLight, fontSize:11, opacity:0.6 }}>TechConnect</div>
+            </div>}
+          </div>
+          <nav style={{ flex:1, padding:"12px 8px", display:"flex", flexDirection:"column", gap:2 }}>
+            {NAV_ITEMS.map((item) => {
+              const active = activePage === item.id;
+              return (
+                <button key={item.id} onClick={() => onNavigate(item.id)} style={{ display:"flex", alignItems:"center", gap:12, padding:"10px 16px", borderRadius:8, border:"none", cursor:"pointer", background:active?"rgba(245,158,11,0.15)":"transparent", color:active?COLORS.accent:"rgba(255,255,255,0.6)", fontSize:14, fontWeight:active?600:400, transition:"all 0.2s", width:"100%", textAlign:"left", fontFamily:"inherit", justifyContent:collapsed?"center":"flex-start" }}
+                  onMouseEnter={(e) => { if(!active) e.currentTarget.style.background = COLORS.sidebarHover; }}
+                  onMouseLeave={(e) => { if(!active) e.currentTarget.style.background = "transparent"; }}>
+                  <span style={{ fontSize:18, width:24, textAlign:"center", flexShrink:0 }}>{item.icon}</span>
+                  {!collapsed && <span>{item.label}</span>}
+                </button>
+              );
+            })}
+          </nav>
+          <button onClick={onToggle} style={{ margin:"0 8px 16px", padding:"10px", borderRadius:8, border:"none", background:"rgba(255,255,255,0.05)", color:"rgba(255,255,255,0.4)", cursor:"pointer", fontSize:16, transition:"all 0.2s", fontFamily:"inherit" }}>
+            {collapsed ? "→" : "← Collapse"}
+          </button>
+          <div style={{ padding:collapsed?"16px 12px":"16px 20px", borderTop:"1px solid rgba(255,255,255,0.06)", display:"flex", alignItems:"center", gap:12 }}>
+            <div style={{ width:34, height:34, borderRadius:"50%", background:`linear-gradient(135deg, ${COLORS.teal}, ${COLORS.blue})`, display:"flex", alignItems:"center", justifyContent:"center", color:"white", fontWeight:700, fontSize:13, flexShrink:0 }}>H</div>
+            {!collapsed && <div style={{ overflow:"hidden" }}>
+              <div style={{ color:"white", fontSize:13, fontWeight:600 }}>Helmi</div>
+              <div style={{ color:COLORS.textLight, fontSize:11, opacity:0.5 }}>Starindo Kencana S.</div>
+            </div>}
+          </div>
+        </div>
+      );
+    }
+
+    function StatCard({ icon, label, value, bgColor, trend }) {
+      return (
+        <div style={{ background:COLORS.white, borderRadius:16, padding:"22px 24px", border:`1px solid ${COLORS.border}`, display:"flex", flexDirection:"column", gap:14, transition:"all 0.3s cubic-bezier(0.4,0,0.2,1)", cursor:"default", position:"relative", overflow:"hidden" }}
+          onMouseEnter={(e) => { e.currentTarget.style.transform="translateY(-2px)"; e.currentTarget.style.boxShadow="0 8px 30px rgba(0,0,0,0.06)"; }}
+          onMouseLeave={(e) => { e.currentTarget.style.transform="translateY(0)"; e.currentTarget.style.boxShadow="none"; }}>
+          <div style={{ position:"absolute", top:-20, right:-20, width:80, height:80, borderRadius:"50%", background:bgColor, opacity:0.5 }} />
+          <div style={{ width:40, height:40, borderRadius:12, background:bgColor, display:"flex", alignItems:"center", justifyContent:"center", fontSize:20 }}>{icon}</div>
+          <div>
+            <div style={{ fontSize:28, fontWeight:700, color:COLORS.text, fontFamily:"'Fraunces', serif" }}>{value}</div>
+            <div style={{ fontSize:13, color:COLORS.textMuted, marginTop:2 }}>{label}</div>
+          </div>
+          {trend && <div style={{ fontSize:12, color:trend>0?COLORS.green:COLORS.red, fontWeight:600 }}>{trend>0?"↑":"↓"} {Math.abs(trend)}% from last month</div>}
+        </div>
+      );
+    }
+
+    function Homepage({ onNavigate }) {
+      const hour = new Date().getHours();
+      const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+      return (
+        <div style={{ animation:"fadeIn 0.4s ease" }}>
+          <div style={{ marginBottom:36 }}>
+            <h1 style={{ fontSize:28, fontWeight:700, color:COLORS.text, fontFamily:"'Fraunces', serif", margin:0 }}>{greeting}, Helmi</h1>
+            <p style={{ color:COLORS.textMuted, fontSize:15, marginTop:6, margin:"6px 0 0 0" }}>Here's what's happening with your memos today.</p>
+          </div>
+          <div style={{ display:"grid", gridTemplateColumns:"repeat(4, 1fr)", gap:16, marginBottom:32 }}>
+            <StatCard icon="📝" label="Draft Memos" value="3" bgColor="#f1f5f9" />
+            <StatCard icon="⏳" label="Pending Approval" value="5" bgColor={COLORS.accentLight} trend={12} />
+            <StatCard icon="✅" label="Approved This Month" value="12" bgColor={COLORS.greenLight} trend={8} />
+            <StatCard icon="📨" label="Awaiting My Review" value="2" bgColor={COLORS.blueLight} />
+          </div>
+          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:24 }}>
+            <div>
+              <h2 style={{ fontSize:17, fontWeight:700, color:COLORS.text, margin:"0 0 16px 0" }}>Quick Actions</h2>
+              <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
+                {REQUEST_TYPES.map((rt) => (
+                  <button key={rt.id} onClick={() => onNavigate("create")} style={{ display:"flex", alignItems:"center", gap:16, padding:"18px 20px", borderRadius:14, border:`1px solid ${COLORS.border}`, background:COLORS.white, cursor:"pointer", transition:"all 0.25s cubic-bezier(0.4,0,0.2,1)", textAlign:"left", fontFamily:"inherit", width:"100%" }}
+                    onMouseEnter={(e) => { e.currentTarget.style.borderColor=rt.color; e.currentTarget.style.transform="translateX(4px)"; e.currentTarget.style.boxShadow=`0 4px 20px ${rt.color}15`; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.borderColor=COLORS.border; e.currentTarget.style.transform="translateX(0)"; e.currentTarget.style.boxShadow="none"; }}>
+                    <div style={{ width:44, height:44, borderRadius:12, background:rt.bgColor, display:"flex", alignItems:"center", justifyContent:"center", fontSize:22, flexShrink:0 }}>{rt.icon}</div>
+                    <div>
+                      <div style={{ fontWeight:600, fontSize:14, color:COLORS.text }}>{rt.title}</div>
+                      <div style={{ fontSize:12, color:COLORS.textMuted, marginTop:2 }}>{rt.desc}</div>
+                    </div>
+                    <span style={{ marginLeft:"auto", color:COLORS.textLight, fontSize:18 }}>→</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:16 }}>
+                <h2 style={{ fontSize:17, fontWeight:700, color:COLORS.text, margin:0 }}>Recent Memos</h2>
+                <button onClick={() => onNavigate("requests")} style={{ background:"none", border:"none", color:COLORS.accent, fontSize:13, fontWeight:600, cursor:"pointer", fontFamily:"inherit" }}>View all →</button>
+              </div>
+              <div style={{ background:COLORS.white, borderRadius:14, border:`1px solid ${COLORS.border}`, overflow:"hidden" }}>
+                {RECENT_MEMOS.map((memo, i) => (
+                  <div key={memo.id} style={{ padding:"14px 18px", borderBottom:i<RECENT_MEMOS.length-1?`1px solid ${COLORS.border}`:"none", display:"flex", alignItems:"center", justifyContent:"space-between", gap:12, cursor:"pointer", transition:"background 0.2s" }}
+                    onMouseEnter={(e) => e.currentTarget.style.background="#fafaf8"}
+                    onMouseLeave={(e) => e.currentTarget.style.background="transparent"}>
+                    <div style={{ flex:1, minWidth:0 }}>
+                      <div style={{ fontSize:13, fontWeight:600, color:COLORS.text, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{memo.subject}</div>
+                      <div style={{ fontSize:11, color:COLORS.textMuted, marginTop:3 }}>{memo.id} · {memo.category} · {memo.date}</div>
+                    </div>
+                    <StatusBadge status={memo.status} />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+          <div style={{ marginTop:32, padding:"20px 24px", borderRadius:14, background:`linear-gradient(135deg, ${COLORS.sidebar} 0%, #1e3a5f 100%)`, display:"flex", alignItems:"center", justifyContent:"space-between" }}>
+            <div>
+              <div style={{ color:"white", fontWeight:700, fontSize:15 }}>Need help getting started?</div>
+              <div style={{ color:"rgba(255,255,255,0.6)", fontSize:13, marginTop:4 }}>Check out our FAQ or contact the support team.</div>
+            </div>
+            <div style={{ display:"flex", gap:10 }}>
+              <button onClick={() => onNavigate("faq")} style={{ padding:"8px 20px", borderRadius:8, border:"1px solid rgba(255,255,255,0.2)", background:"rgba(255,255,255,0.1)", color:"white", fontSize:13, fontWeight:600, cursor:"pointer", fontFamily:"inherit" }}>Browse FAQ</button>
+              <button onClick={() => onNavigate("contact")} style={{ padding:"8px 20px", borderRadius:8, border:"none", background:COLORS.accent, color:COLORS.sidebar, fontSize:13, fontWeight:700, cursor:"pointer", fontFamily:"inherit" }}>Contact Us</button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function CreateNew({ onNavigate }) {
+      const [step, setStep] = useState(0);
+      const [selectedType, setSelectedType] = useState(null);
+      const [formData, setFormData] = useState({ businessUnit:"Starindo Kencana Sejahtera", category:"", subject:"", purpose:"", background:"", propose:"" });
+      const [approvers] = useState([{ name:"Armand Lee", role:"Direct Manager" }, { name:"Celine", role:"Finance Head" }]);
+      const steps = ["Select Type","Memo Details","Approvers"];
+
+      const inputStyle = { width:"100%", padding:"10px 14px", borderRadius:10, border:`1px solid ${COLORS.border}`, fontSize:14, color:COLORS.text, fontFamily:"inherit", outline:"none", boxSizing:"border-box" };
+      const labelStyle = { fontSize:13, fontWeight:600, color:COLORS.text, display:"block", marginBottom:6 };
+
+      return (
+        <div style={{ animation:"fadeIn 0.4s ease" }}>
+          <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:32 }}>
+            <div>
+              <h1 style={{ fontSize:28, fontWeight:700, color:COLORS.text, fontFamily:"'Fraunces', serif", margin:0 }}>Create New Memo</h1>
+              <p style={{ color:COLORS.textMuted, fontSize:14, margin:"6px 0 0 0" }}>Fill in the details to create and submit a new internal memo.</p>
+            </div>
+            <button onClick={() => onNavigate("requests")} style={{ padding:"8px 18px", borderRadius:8, border:`1px solid ${COLORS.border}`, background:COLORS.white, color:COLORS.textMuted, fontSize:13, fontWeight:600, cursor:"pointer", fontFamily:"inherit" }}>← Back to List</button>
+          </div>
+
+          {/* Progress */}
+          <div style={{ display:"flex", alignItems:"center", gap:0, marginBottom:36, padding:"20px 28px", background:COLORS.white, borderRadius:14, border:`1px solid ${COLORS.border}` }}>
+            {steps.map((s, i) => (
+              <div key={i} style={{ display:"flex", alignItems:"center", flex:i<steps.length-1?1:"none" }}>
+                <div onClick={() => { if(i<step) setStep(i); }} style={{ display:"flex", alignItems:"center", gap:10, cursor:i<step?"pointer":"default" }}>
+                  <div style={{ width:32, height:32, borderRadius:"50%", background:i<=step?(i<step?COLORS.green:COLORS.accent):COLORS.border, color:i<=step?"white":COLORS.textMuted, display:"flex", alignItems:"center", justifyContent:"center", fontWeight:700, fontSize:13, transition:"all 0.3s" }}>{i<step?"✓":i+1}</div>
+                  <span style={{ fontSize:13, fontWeight:i===step?700:500, color:i<=step?COLORS.text:COLORS.textMuted, whiteSpace:"nowrap" }}>{s}</span>
+                </div>
+                {i<steps.length-1 && <div style={{ flex:1, height:2, background:i<step?COLORS.green:COLORS.border, margin:"0 16px", borderRadius:1, transition:"background 0.3s" }} />}
+              </div>
+            ))}
+          </div>
+
+          {/* Step 0 */}
+          {step === 0 && (
+            <div style={{ animation:"slideUp 0.3s ease" }}>
+              <h2 style={{ fontSize:18, fontWeight:700, color:COLORS.text, margin:"0 0 20px 0" }}>What type of memo would you like to create?</h2>
+              <div style={{ display:"grid", gridTemplateColumns:"repeat(3, 1fr)", gap:16 }}>
+                {REQUEST_TYPES.map((rt) => {
+                  const sel = selectedType === rt.id;
+                  return (
+                    <button key={rt.id} onClick={() => setSelectedType(rt.id)} style={{ padding:"28px 24px", borderRadius:16, border:`2px solid ${sel?rt.color:COLORS.border}`, background:sel?rt.bgColor:COLORS.white, cursor:"pointer", textAlign:"left", fontFamily:"inherit", transition:"all 0.25s cubic-bezier(0.4,0,0.2,1)", transform:sel?"scale(1.02)":"scale(1)", boxShadow:sel?`0 4px 20px ${rt.color}20`:"none" }}
+                      onMouseEnter={(e) => { if(!sel){ e.currentTarget.style.borderColor=rt.color+"60"; e.currentTarget.style.transform="scale(1.01)"; }}}
+                      onMouseLeave={(e) => { if(!sel){ e.currentTarget.style.borderColor=COLORS.border; e.currentTarget.style.transform="scale(1)"; }}}>
+                      <div style={{ width:52, height:52, borderRadius:14, background:sel?"white":rt.bgColor, display:"flex", alignItems:"center", justifyContent:"center", fontSize:26, marginBottom:16 }}>{rt.icon}</div>
+                      <div style={{ fontWeight:700, fontSize:16, color:COLORS.text, marginBottom:6 }}>{rt.title}</div>
+                      <div style={{ fontSize:13, color:COLORS.textMuted, lineHeight:1.5 }}>{rt.desc}</div>
+                      {sel && <div style={{ marginTop:14, fontSize:12, fontWeight:700, color:rt.color }}>✓ Selected</div>}
+                    </button>
+                  );
+                })}
+              </div>
+              <div style={{ marginTop:28, display:"flex", justifyContent:"flex-end" }}>
+                <button onClick={() => { if(selectedType) setStep(1); }} disabled={!selectedType} style={{ padding:"12px 32px", borderRadius:10, border:"none", background:selectedType?COLORS.accent:COLORS.border, color:selectedType?COLORS.sidebar:COLORS.textMuted, fontSize:14, fontWeight:700, cursor:selectedType?"pointer":"not-allowed", fontFamily:"inherit", transition:"all 0.2s" }}>Continue →</button>
+              </div>
+            </div>
+          )}
+
+          {/* Step 1 */}
+          {step === 1 && (
+            <div style={{ animation:"slideUp 0.3s ease" }}>
+              <div style={{ display:"grid", gridTemplateColumns:"1fr 380px", gap:24 }}>
+                <div style={{ background:COLORS.white, borderRadius:16, border:`1px solid ${COLORS.border}`, padding:"28px 32px" }}>
+                  <h2 style={{ fontSize:18, fontWeight:700, color:COLORS.text, margin:"0 0 24px 0" }}>Memo Details</h2>
+
+                  <div style={{ marginBottom:22 }}>
+                    <label style={labelStyle}>Business Unit <span style={{ color:COLORS.red }}>*</span></label>
+                    <select value={formData.businessUnit} onChange={(e) => setFormData({...formData, businessUnit:e.target.value})} style={inputStyle}
+                      onFocus={(e) => e.target.style.borderColor=COLORS.accent} onBlur={(e) => e.target.style.borderColor=COLORS.border}>
+                      {BUSINESS_UNITS.map((bu) => <option key={bu} value={bu}>{bu}</option>)}
+                    </select>
+                  </div>
+
+                  <div style={{ marginBottom:22 }}>
+                    <label style={labelStyle}>Category <span style={{ color:COLORS.red }}>*</span></label>
+                    <select value={formData.category} onChange={(e) => setFormData({...formData, category:e.target.value})} style={{...inputStyle, color:formData.category?COLORS.text:COLORS.textLight}}
+                      onFocus={(e) => e.target.style.borderColor=COLORS.accent} onBlur={(e) => e.target.style.borderColor=COLORS.border}>
+                      <option value="" disabled>Select a category</option>
+                      {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                  </div>
+
+                  <div style={{ marginBottom:22 }}>
+                    <label style={labelStyle}>Subject <span style={{ color:COLORS.red }}>*</span></label>
+                    <input type="text" placeholder="Enter memo subject..." value={formData.subject} onChange={(e) => setFormData({...formData, subject:e.target.value})} style={inputStyle}
+                      onFocus={(e) => e.target.style.borderColor=COLORS.accent} onBlur={(e) => e.target.style.borderColor=COLORS.border} />
+                  </div>
+
+                  <div style={{ marginBottom:22 }}>
+                    <label style={labelStyle}>Purpose <span style={{ color:COLORS.red }}>*</span></label>
+                    <textarea placeholder="Describe the purpose of this memo..." value={formData.purpose} onChange={(e) => setFormData({...formData, purpose:e.target.value})} rows={4} style={{...inputStyle, resize:"vertical", lineHeight:1.6}}
+                      onFocus={(e) => e.target.style.borderColor=COLORS.accent} onBlur={(e) => e.target.style.borderColor=COLORS.border} />
+                  </div>
+
+                  <div style={{ marginBottom:22 }}>
+                    <label style={labelStyle}>Background <span style={{ color:COLORS.red }}>*</span></label>
+                    <textarea placeholder="Provide background context..." value={formData.background} onChange={(e) => setFormData({...formData, background:e.target.value})} rows={4} style={{...inputStyle, resize:"vertical", lineHeight:1.6}}
+                      onFocus={(e) => e.target.style.borderColor=COLORS.accent} onBlur={(e) => e.target.style.borderColor=COLORS.border} />
+                  </div>
+
+                  <div style={{ marginBottom:8 }}>
+                    <label style={labelStyle}>Proposal <span style={{ color:COLORS.red }}>*</span></label>
+                    <textarea placeholder="State your proposal..." value={formData.propose} onChange={(e) => setFormData({...formData, propose:e.target.value})} rows={4} style={{...inputStyle, resize:"vertical", lineHeight:1.6}}
+                      onFocus={(e) => e.target.style.borderColor=COLORS.accent} onBlur={(e) => e.target.style.borderColor=COLORS.border} />
+                  </div>
+                </div>
+
+                {/* Preview sidebar */}
+                <div style={{ background:COLORS.white, borderRadius:16, border:`1px solid ${COLORS.border}`, padding:"24px", position:"sticky", top:24, alignSelf:"start" }}>
+                  <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:20 }}>
+                    <div style={{ width:8, height:8, borderRadius:"50%", background:COLORS.green }} />
+                    <span style={{ fontSize:12, fontWeight:600, color:COLORS.textMuted, textTransform:"uppercase", letterSpacing:1 }}>Live Preview</span>
+                  </div>
+                  <div style={{ background:"#f8f8f6", borderRadius:12, padding:"20px", minHeight:300 }}>
+                    <div style={{ textAlign:"center", fontWeight:800, fontSize:13, color:COLORS.text, marginBottom:16, letterSpacing:0.5, textTransform:"uppercase" }}>INTERNAL MEMO</div>
+                    <div style={{ borderBottom:`1px solid ${COLORS.border}`, paddingBottom:12, marginBottom:12 }}>
+                      <div style={{ fontSize:11, color:COLORS.textMuted }}>From: <span style={{ color:COLORS.text, fontWeight:600 }}>Helmi</span></div>
+                      <div style={{ fontSize:11, color:COLORS.textMuted, marginTop:4 }}>Business Unit: <span style={{ color:COLORS.text }}>{formData.businessUnit}</span></div>
+                      {formData.category && <div style={{ fontSize:11, color:COLORS.textMuted, marginTop:4 }}>Category: <span style={{ color:COLORS.text }}>{formData.category}</span></div>}
+                    </div>
+                    {formData.subject && <div style={{ fontWeight:700, fontSize:14, color:COLORS.text, marginBottom:12 }}>{formData.subject}</div>}
+                    {formData.purpose && <div style={{ marginBottom:10 }}><div style={{ fontSize:10, fontWeight:700, color:COLORS.textMuted, textTransform:"uppercase", marginBottom:4 }}>Purpose</div><div style={{ fontSize:12, color:COLORS.text, lineHeight:1.5 }}>{formData.purpose}</div></div>}
+                    {formData.background && <div style={{ marginBottom:10 }}><div style={{ fontSize:10, fontWeight:700, color:COLORS.textMuted, textTransform:"uppercase", marginBottom:4 }}>Background</div><div style={{ fontSize:12, color:COLORS.text, lineHeight:1.5 }}>{formData.background}</div></div>}
+                    {formData.propose && <div><div style={{ fontSize:10, fontWeight:700, color:COLORS.textMuted, textTransform:"uppercase", marginBottom:4 }}>Proposal</div><div style={{ fontSize:12, color:COLORS.text, lineHeight:1.5 }}>{formData.propose}</div></div>}
+                    {!formData.subject && !formData.purpose && <div style={{ textAlign:"center", padding:"40px 0", color:COLORS.textLight, fontSize:13 }}>Start typing to see a live preview...</div>}
+                  </div>
+                  <div style={{ marginTop:16, padding:"14px", borderRadius:10, border:`1px dashed ${COLORS.border}`, textAlign:"center", cursor:"pointer", transition:"all 0.2s" }}
+                    onMouseEnter={(e) => { e.currentTarget.style.borderColor=COLORS.accent; e.currentTarget.style.background=COLORS.accentLight+"40"; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.borderColor=COLORS.border; e.currentTarget.style.background="transparent"; }}>
+                    <div style={{ fontSize:20, marginBottom:4 }}>📎</div>
+                    <div style={{ fontSize:12, color:COLORS.textMuted, fontWeight:500 }}>Drop files here or click to attach</div>
+                  </div>
+                </div>
+              </div>
+              <div style={{ marginTop:24, display:"flex", justifyContent:"space-between", alignItems:"center" }}>
+                <button onClick={() => setStep(0)} style={{ padding:"10px 24px", borderRadius:10, border:`1px solid ${COLORS.border}`, background:COLORS.white, color:COLORS.textMuted, fontSize:14, fontWeight:600, cursor:"pointer", fontFamily:"inherit" }}>← Back</button>
+                <div style={{ display:"flex", gap:10 }}>
+                  <button style={{ padding:"10px 24px", borderRadius:10, border:`1px solid ${COLORS.border}`, background:COLORS.white, color:COLORS.textMuted, fontSize:14, fontWeight:600, cursor:"pointer", fontFamily:"inherit" }}>Save as Draft</button>
+                  <button onClick={() => setStep(2)} style={{ padding:"10px 32px", borderRadius:10, border:"none", background:COLORS.accent, color:COLORS.sidebar, fontSize:14, fontWeight:700, cursor:"pointer", fontFamily:"inherit" }}>Continue to Approvers →</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Step 2 */}
+          {step === 2 && (
+            <div style={{ animation:"slideUp 0.3s ease", maxWidth:720 }}>
+              <div style={{ background:COLORS.white, borderRadius:16, border:`1px solid ${COLORS.border}`, padding:"28px 32px" }}>
+                <h2 style={{ fontSize:18, fontWeight:700, color:COLORS.text, margin:"0 0 8px 0" }}>Approval Chain</h2>
+                <p style={{ fontSize:13, color:COLORS.textMuted, margin:"0 0 24px 0" }}>Add approvers in order. The memo will be routed sequentially.</p>
+                {approvers.map((ap, i) => (
+                  <div key={i} style={{ display:"flex", alignItems:"center", gap:14, padding:"14px 18px", borderRadius:12, border:`1px solid ${COLORS.border}`, marginBottom:10, background:"#fafaf8" }}>
+                    <div style={{ width:28, height:28, borderRadius:"50%", background:COLORS.accent, color:"white", display:"flex", alignItems:"center", justifyContent:"center", fontSize:12, fontWeight:700, flexShrink:0 }}>{i+1}</div>
+                    <div style={{ flex:1 }}>
+                      <div style={{ fontWeight:600, fontSize:14, color:COLORS.text }}>{ap.name}</div>
+                      <div style={{ fontSize:12, color:COLORS.textMuted }}>{ap.role}</div>
+                    </div>
+                    <button style={{ background:"none", border:"none", color:COLORS.textLight, cursor:"pointer", fontSize:16, padding:4 }}>✕</button>
+                  </div>
+                ))}
+                <button style={{ width:"100%", padding:"12px", borderRadius:12, border:`1px dashed ${COLORS.border}`, background:"transparent", color:COLORS.textMuted, fontSize:13, fontWeight:600, cursor:"pointer", fontFamily:"inherit", marginTop:4, transition:"all 0.2s" }}
+                  onMouseEnter={(e) => { e.currentTarget.style.borderColor=COLORS.accent; e.currentTarget.style.color=COLORS.accent; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.borderColor=COLORS.border; e.currentTarget.style.color=COLORS.textMuted; }}>+ Add Approver</button>
+                <div style={{ marginTop:24 }}>
+                  <label style={{ fontSize:13, fontWeight:600, color:COLORS.text, display:"block", marginBottom:8 }}>CC (Optional)</label>
+                  <input placeholder="Search people to CC..." style={{ width:"100%", padding:"10px 14px", borderRadius:10, border:`1px solid ${COLORS.border}`, fontSize:14, fontFamily:"inherit", outline:"none", boxSizing:"border-box" }} />
+                </div>
+              </div>
+              <div style={{ marginTop:24, display:"flex", justifyContent:"space-between" }}>
+                <button onClick={() => setStep(1)} style={{ padding:"10px 24px", borderRadius:10, border:`1px solid ${COLORS.border}`, background:COLORS.white, color:COLORS.textMuted, fontSize:14, fontWeight:600, cursor:"pointer", fontFamily:"inherit" }}>← Back to Details</button>
+                <button style={{ padding:"12px 36px", borderRadius:10, border:"none", background:COLORS.green, color:"white", fontSize:14, fontWeight:700, cursor:"pointer", fontFamily:"inherit", transition:"all 0.2s" }}
+                  onMouseEnter={(e) => e.currentTarget.style.transform="scale(1.02)"}
+                  onMouseLeave={(e) => e.currentTarget.style.transform="scale(1)"}>Submit for Approval ✓</button>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function IMemoApp() {
+      const [activePage, setActivePage] = useState("homepage");
+      const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+      const content = activePage === "create" ? <CreateNew onNavigate={setActivePage} /> : <Homepage onNavigate={setActivePage} />;
+      return (
+        <div style={{ fontFamily:"'DM Sans', sans-serif", background:COLORS.bg, minHeight:"100vh", color:COLORS.text, display:"flex" }}>
+          <Sidebar activePage={activePage} onNavigate={setActivePage} collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} />
+          <main style={{ marginLeft:sidebarCollapsed?64:240, flex:1, padding:"36px 44px", transition:"margin-left 0.3s cubic-bezier(0.4,0,0.2,1)", maxWidth:1200 }}>
+            {content}
+          </main>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<IMemoApp />);
+  </script>
+</body>
+</html>
